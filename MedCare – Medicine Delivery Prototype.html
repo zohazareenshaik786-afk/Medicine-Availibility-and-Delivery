@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MedCare – Medicine Availability & Delivery</title>
+<style>
+:root{--bg:#f4f8f7;--card:#fff;--tx:#12302b;--mut:#5d7a74;--pri:#0f9d8a;--pri2:#0b7a6b;--bd:#d6e4e0;--warn:#fff4d6;--warnt:#7a5a00;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1a18;--card:#1626;--card:#162825;--tx:#e6f3f0;--mut:#93b3ac;--bd:#27433e;--warn:#3a3112;--warnt:#f0d27a}}
+:root[data-theme="dark"]{--bg:#0e1a18;--card:#162825;--tx:#e6f3f0;--mut:#93b3ac;--bd:#27433e;--warn:#3a3112;--warnt:#f0d27a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff;padding:28px 20px;text-align:center}
+header h1{margin:0 0 6px;font-size:1.7rem}header p{margin:0;opacity:.92}
+main{max-width:760px;margin:0 auto;padding:16px}
+.note{background:var(--warn);color:var(--warnt);padding:10px 14px;border-radius:10px;font-size:.88rem;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:18px;margin-bottom:14px}
+.card h2{margin:0 0 4px;font-size:1.1rem}.card h2 span{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--pri);color:#fff;font-size:.85rem;margin-right:8px}
+.sub{color:var(--mut);font-size:.88rem;margin:0 0 12px}
+button,.btn{background:var(--pri);color:#fff;border:0;border-radius:9px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer}
+button.alt{background:transparent;color:var(--pri);border:1px solid var(--pri)}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,select{width:100%;padding:10px;border:1px solid var(--bd);border-radius:9px;background:var(--bg);color:var(--tx);font:inherit}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+#preview{max-width:100%;max-height:260px;border-radius:10px;margin-top:10px;display:none}
+.med{display:grid;grid-template-columns:1fr 90px 36px;gap:8px;margin-bottom:8px}
+.med button{padding:6px}
+.ph{border:2px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:10px;cursor:pointer}
+.ph.sel{border-color:var(--pri);background:color-mix(in srgb,var(--pri) 10%,var(--card))}
+.ph b{display:flex;justify-content:space-between}
+.tag{font-size:.78rem;padding:2px 8px;border-radius:20px;background:#d9f5ea;color:#0a6b46;margin-left:6px}
+.tag.no{background:#fde0e0;color:#a12a2a}
+.ph small{color:var(--mut)}
+.line{display:flex;justify-content:space-between;padding:3px 0;font-size:.92rem}
+.total{border-top:1px dashed var(--bd);margin-top:6px;padding-top:6px;font-weight:700}
+.opt{display:flex;gap:8px}.opt label{flex:1;border:2px solid var(--bd);border-radius:10px;padding:10px;text-align:center;cursor:pointer}
+.opt input{display:none}.opt input:checked+span{color:var(--pri);font-weight:700}
+.opt label:has(input:checked){border-color:var(--pri)}
+.track{display:flex;justify-content:space-between;margin:18px 0 8px;position:relative}
+.track::before{content:"";position:absolute;top:13px;left:6%;right:6%;height:3px;background:var(--bd)}
+.stp{text-align:center;flex:1;font-size:.75rem;color:var(--mut);position:relative}
+.stp i{display:grid;place-items:center;width:28px;height:28px;margin:0 auto 4px;border-radius:50%;background:var(--bd);font-style:normal;color:#fff}
+.stp.on{color:var(--tx)}.stp.on i{background:var(--pri)}
+#loc{font-size:.9rem;color:var(--mut)}
+footer{text-align:center;color:var(--mut);font-size:.8rem;padding:10px 16px 30px}
+</style>
+</head>
+<body>
+<header><h1>✚ MedCare</h1><p>Find medicines, compare pharmacies, get them delivered</p></header>
+<main>
+<div class="note">Hackathon prototype. Prices, stock, orders and delivery times are sample data. OCR is simulated; always confirm medicines with a pharmacist.</div>
+
+<section class="card"><h2><span>1</span>Upload Prescription</h2>
+<p class="sub">Take a photo or upload an image of your prescription.</p>
+<div class="row"><input type="file" id="file" accept="image/*" capture="environment"></div>
+<img id="preview" alt="Prescription preview">
+<div class="row"><button id="scan" disabled>Detect Medicines</button><button class="alt" id="demo">Use sample prescription</button></div>
+<p class="sub" id="scanmsg" style="margin-top:10px"></p></section>
+
+<section class="card"><h2><span>2</span>Medicine List</h2>
+<p class="sub">Review and edit what was detected.</p>
+<div id="meds"></div>
+<button class="alt" id="add">+ Add Medicine</button></section>
+
+<section class="card"><h2><span>3</span>Choose Pharmacy</h2>
+<p class="sub">Live availability and price comparison (sample data).</p>
+<div id="phs"></div></section>
+
+<section class="card"><h2><span>4</span>Address & Location</h2>
+<input id="name" placeholder="Your name" style="margin-bottom:8px">
+<input id="addr" placeholder="Delivery address">
+<div class="row"><button class="alt" id="gps">📍 Use my location</button></div>
+<p id="loc">Location not requested.</p></section>
+
+<section class="card"><h2><span>5</span>Delivery</h2>
+<div class="opt"><label><input type="radio" name="mode" value="Home Delivery" checked><span>🏠 Home Delivery</span></label><label><input type="radio" name="mode" value="Store Pickup"><span>🏪 Store Pickup</span></label></div>
+<div class="row"><select id="dist"><option value="30–45 min|0">Nearby: 0–3 km</option><option value="45–60 min|20">Medium: 3–7 km</option><option value="60–90 min|40">Farther: 7–12 km</option></select></div>
+<div id="sum" style="margin-top:12px"></div>
+<div class="row"><button id="order">Place Demo Order</button></div></section>
+
+<section class="card"><h2><span>6</span>Order Status</h2>
+<p class="sub" id="ostat">No demo order yet.</p>
+<div class="track" id="trk"></div></section>
+</main>
+<footer>MedCare · Hackathon prototype · No real payment, dispatch or medical verification.</footer>
+
+<script>
+const $=s=>document.querySelector(s);
+const PH=[
+ {n:"GreenLife Pharmacy",d:"1.2 km",m:1,s:{}},
+ {n:"CityCare Pharmacy",d:"2.8 km",m:.92,s:{"Azithromycin 500mg":0}},
+ {n:"HealthFirst Pharmacy",d:"4.5 km",m:1.08,s:{"Cetirizine 10mg":0}}
+];
+const BASE={"paracetamol 500mg":30,"azithromycin 500mg":120,"cetirizine 10mg":25,"amoxicillin 500mg":95,"pantoprazole 40mg":85};
+const STEPS=["Order placed","Confirmed","Packed","Out for delivery","Delivered"];
+let meds=[],sel=0,timer=null;
+
+function price(name,ph){const k=name.toLowerCase().trim();let b=BASE[k];if(!b){let h=0;for(const c of k)h=(h*31+c.charCodeAt(0))%90;b=40+h}return Math.round(b*ph.m)}
+function inStock(name,ph){return ph.s[name]!==0}
+function renderMeds(){
+  $("#meds").innerHTML=meds.map((m,i)=>`<div class="med"><input value="${m.n.replace(/"/g,"&quot;")}" data-i="${i}" data-f="n" aria-label="Medicine"><input type="number" min="1" value="${m.q}" data-i="${i}" data-f="q" aria-label="Quantity"><button class="alt" data-del="${i}" aria-label="Remove">✕</button></div>`).join("")||'<p class="sub">No medicines yet.</p>';
+  renderPh();
+}
+function renderPh(){
+  $("#phs").innerHTML=PH.map((p,i)=>{
+    const rows=meds.filter(m=>m.n.trim());
+    const miss=rows.filter(m=>!inStock(m.n,p)).length;
+    const tot=rows.filter(m=>inStock(m.n,p)).reduce((a,m)=>a+price(m.n,p)*m.q,0);
+    return `<div class="ph ${i===sel?"sel":""}" data-p="${i}"><b><span>${p.n}</span><span>₹${tot}</span></b><small>${p.d} away · ${miss?`<span class="tag no">${miss} out of stock</span>`:`<span class="tag">All in stock</span>`}</small></div>`}).join("");
+  renderSum();
+}
+function renderSum(){
+  const p=PH[sel],rows=meds.filter(m=>m.n.trim());
+  const sub=rows.filter(m=>inStock(m.n,p)).reduce((a,m)=>a+price(m.n,p)*m.q,0);
+  const mode=document.querySelector("[name=mode]:checked").value;
+  const [eta,fee]=$("#dist").value.split("|");
+  const f=mode==="Home Delivery"?+fee:0;
+  $("#sum").innerHTML=`<div class="line"><span>Medicines (${p.n})</span><span>₹${sub}</span></div><div class="line"><span>${mode}</span><span>${f?"₹"+f:"Free"}</span></div><div class="line"><span>Estimated time</span><span>${mode==="Home Delivery"?eta:"Ready in 15 min"}</span></div><div class="line total"><span>Total</span><span>₹${sub+f}</span></div>`;
+}
+function renderTrack(n){
+  $("#trk").innerHTML=STEPS.map((s,i)=>`<div class="stp ${i<=n?"on":""}"><i>${i<n?"✓":i+1}</i>${s}</div>`).join("");
+}
+$("#file").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$("#preview").src=r.result;$("#preview").style.display="block";$("#scan").disabled=false};r.readAsDataURL(f)};
+function detect(){
+  $("#scanmsg").textContent="Scanning prescription…";
+  setTimeout(()=>{meds=[{n:"Paracetamol 500mg",q:2},{n:"Azithromycin 500mg",q:1},{n:"Cetirizine 10mg",q:1}];$("#scanmsg").textContent="Detected 3 medicines (simulated OCR). Please verify below.";renderMeds()},900);
+}
+$("#scan").onclick=detect;
+$("#demo").onclick=detect;
+$("#add").onclick=()=>{meds.push({n:"",q:1});renderMeds()};
+$("#meds").addEventListener("input",e=>{const i=e.target.dataset.i;if(i===undefined)return;meds[i][e.target.dataset.f]=e.target.dataset.f==="q"?Math.max(1,+e.target.value||1):e.target.value;renderPh()});
+$("#meds").addEventListener("click",e=>{if(e.target.dataset.del!==undefined){meds.splice(+e.target.dataset.del,1);renderMeds()}});
+$("#phs").addEventListener("click",e=>{const c=e.target.closest(".ph");if(c){sel=+c.dataset.p;renderPh()}});
+document.querySelectorAll("[name=mode]").forEach(r=>r.onchange=renderSum);
+$("#dist").onchange=renderSum;
+$("#gps").onclick=()=>{
+  if(!navigator.geolocation){$("#loc").textContent="Geolocation not supported.";return}
+  $("#loc").textContent="Requesting location…";
+  navigator.geolocation.getCurrentPosition(p=>{const{latitude:a,longitude:b}=p.coords;$("#loc").innerHTML=`Location captured: ${a.toFixed(4)}, ${b.toFixed(4)} · <a href="https://www.google.com/maps?q=${a},${b}" target="_blank" rel="noopener">Open in Google Maps</a>`},()=>{$("#loc").textContent="Location permission denied or unavailable. Enter your address manually."},{timeout:10000});
+};
+$("#order").onclick=()=>{
+  const rows=meds.filter(m=>m.n.trim());
+  if(!rows.length){$("#ostat").textContent="Add at least one medicine first.";return}
+  if(!$("#name").value.trim()||(!$("#addr").value.trim()&&document.querySelector("[name=mode]:checked").value==="Home Delivery")){$("#ostat").textContent="Please enter your name and delivery address.";return}
+  clearInterval(timer);let n=0;const id="MC"+Math.floor(10000+Math.random()*90000);
+  const up=()=>{$("#ostat").textContent=`Order ${id} · ${PH[sel].n} · ${STEPS[n]}`;renderTrack(n)};
+  up();timer=setInterval(()=>{if(n<STEPS.length-1){n++;up()}else clearInterval(timer)},2500);
+};
+renderMeds();renderTrack(-1);
+</script>
+</body>
+</html>
